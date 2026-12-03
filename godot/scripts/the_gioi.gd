@@ -16,6 +16,16 @@ var mat_troi: DirectionalLight3D
 var font: Font
 
 
+# Bản web: đọc tham số thử nghiệm trên địa chỉ trang, ví dụ ?bong=0&gan=80&scale=0.6
+static func tham_so(ten: String, mac_dinh: float) -> float:
+	if not OS.has_feature("web"):
+		return mac_dinh
+	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s')" % ten)
+	if q == null or str(q) == "":
+		return mac_dinh
+	return float(str(q))
+
+
 func dung(duong) -> void:
 	font = tao_font()
 	_moi_truong()
@@ -60,12 +70,21 @@ func _moi_truong() -> void:
 	env.fog_sun_scatter = 0.4
 	env.fog_aerial_perspective = 0.3
 	env.fog_sky_affect = 0.0
-	env.ssao_enabled = true
+	env.ssao_enabled = not WEB
 	env.ssao_radius = 1.5
 	env.ssao_intensity = 1.4
+	if WEB:
+		env.glow_enabled = false     # trình duyệt: bỏ hiệu ứng hậu kỳ nặng
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.15
 	env.adjustment_contrast = 1.08
+	if tham_so("troi", 1.0) < 0.5:
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.9, 0.6, 0.5)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	if tham_so("suong", 1.0) < 0.5:
+		env.fog_enabled = false
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -77,6 +96,11 @@ func _moi_truong() -> void:
 	mat_troi.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	mat_troi.directional_shadow_max_distance = 200.0
 	mat_troi.shadow_blur = 1.4
+	if WEB:
+		mat_troi.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		mat_troi.directional_shadow_max_distance = tham_so("bong_xa", 90.0)
+		mat_troi.shadow_enabled = tham_so("bong", 1.0) > 0.5
+		get_viewport().scaling_3d_scale = tham_so("scale", 1.0)
 	# Mặt trời thấp (~9°) về phía xuôi dốc: chạy xuống là lao vào nắng, cây đổ bóng dài ngang đường
 	var huong_sang := -Vector3(0.85, 0.16, 0.45).normalized()
 	mat_troi.basis = Basis.looking_at(huong_sang, Vector3.UP)
@@ -229,7 +253,7 @@ func _co_ven_duong(duong) -> void:
 			mm.set_instance_color(i, Color(t, t * rng.randf_range(0.95, 1.05), t * 0.9))
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.visibility_range_end = 90.0
+		mmi.visibility_range_end = tham_so("co", 90.0)
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 
@@ -251,7 +275,8 @@ const LOAI_CAY := {
 }
 const ANH_LA := {"La_The_Xanh": "res://assets/la_xanh.png", "La_The_Vang": "res://assets/la_vang.png",
 	"La_Kim": "res://assets/la_kim.png"}
-const TAM_NHIN_GAN := 230.0
+var WEB := OS.has_feature("web")     # bản chơi trên trình duyệt: giảm đồ họa cho mượt
+var TAM_NHIN_GAN := tham_so("gan", 120.0) if OS.has_feature("web") else 230.0
 var _anh_cache := {}
 var _cay_va_cham := {}      # ô 8 m -> danh sách Vector3(x, z, bán kính)
 
@@ -325,7 +350,7 @@ func _trong_cay(duong) -> void:
 		else:
 			var xa := _lay_mesh(mau, tt[1], tt[2], tt[3] * 0.5, tt[4])
 			_multimesh(ds[loai], gan, 0.0, TAM_NHIN_GAN, ton, bien, true)
-			_multimesh(ds[loai], xa, TAM_NHIN_GAN - 20.0, 2000.0, ton, bien, true)
+			_multimesh(ds[loai], xa, TAM_NHIN_GAN - 20.0, tham_so("xa", 1100.0) if WEB else 2000.0, ton, bien, not WEB)
 		# Va chạm thân cây / đá
 		var r_than: float = tt[5]
 		if r_than > 0.0:
@@ -410,7 +435,8 @@ func _multimesh(ds: Array, mesh: Mesh, tu: float, den: float, mau_goc: Color, bi
 		mmi.multimesh = mm
 		mmi.visibility_range_begin = tu
 		mmi.visibility_range_end = den
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		# Mờ dần dùng vẽ trong suốt (nặng) -> trên web tắt, chuyển thẳng gần/xa
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED if WEB else GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		mmi.visibility_range_end_margin = 20.0 if den < 500.0 else 0.0
 		mmi.visibility_range_begin_margin = 20.0 if tu > 0.0 else 0.0
 		if not bong:

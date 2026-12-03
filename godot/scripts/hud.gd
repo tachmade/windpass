@@ -16,7 +16,7 @@ var l_menu_ky_luc: Label
 var tam_dung: PanelContainer
 var _bao_con := 0.0
 
-const HUONG_DAN := "A / D  or  ← / →   lean into turns\nW / ↑ / Shift   tuck (crouch to go faster)\nSpace   hand down: straight = HAND BRAKE, while turning = DRIFT\nS / ↓   stand up to slow down\nR   back to checkpoint      Esc   pause"
+const HUONG_DAN := "A / D  or  Left / Right   lean into turns\nW / Up / Shift   tuck (crouch to go faster)\nSpace   hand down: straight = HAND BRAKE, while turning = DRIFT\nS / Down   stand up to slow down\nR   back to checkpoint      Esc   pause"
 
 
 func _ls(co: int, mau: Color = Color.WHITE) -> LabelSettings:

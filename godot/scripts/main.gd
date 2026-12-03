@@ -23,6 +23,8 @@ var cam
 var hud
 var am
 var fx: ShaderMaterial
+var _rect_fx: ColorRect
+var _fx_bat := true
 
 var thoi_gian := 0.0
 var dem := 0.0
@@ -97,6 +99,8 @@ func _ready() -> void:
 	fx.shader = SH_TOC_DO
 	rect.material = fx
 	lop.add_child(rect)
+	_rect_fx = rect
+	_fx_bat = TheGioi.tham_so("fx", 1.0) > 0.5
 
 	hud = Hud.new()
 	add_child(hud)
@@ -312,8 +316,11 @@ func _process(delta: float) -> void:
 	# Hiệu ứng tốc độ (nhòe rìa + vệt gió)
 	var v: float = nguoi.v
 	var cay: float = duong.mat_do(nguoi.s)
-	fx.set_shader_parameter("do_nhoe", smoothstep(7.0, 24.0, v) * (1.0 + 0.4 * cay + 0.3 * float(nguoi.truot)))
+	var nhoe := smoothstep(7.0, 24.0, v) * (1.0 + 0.4 * cay + 0.3 * float(nguoi.truot))
+	fx.set_shader_parameter("do_nhoe", nhoe)
 	fx.set_shader_parameter("vet_gio", smoothstep(11.0, 24.0, v))
+	# Đứng yên / đi chậm thì không cần hiệu ứng (đỡ phải chép cả màn hình mỗi khung)
+	_rect_fx.visible = v > 7.0 and _fx_bat
 	fx.set_shader_parameter("thoi_gian", _t)
 
 	_chay_thu()

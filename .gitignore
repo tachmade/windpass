@@ -1,0 +1,10 @@
+# Godot cache (tạo lại khi mở/nhập dự án)
+godot/.godot/
+godot/export_presets.cfg.bak
+# File sao lưu của Blender
+*.blend1
+# Video lớn & tư liệu tham khảo (không phải của dự án)
+video/*.mp4
+tham-khao/
+# Bản xuất web (đẩy riêng lên nhánh gh-pages)
+build/

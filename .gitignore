@@ -8,3 +8,5 @@ video/*.mp4
 tham-khao/
 # Bản xuất web (đẩy riêng lên nhánh gh-pages)
 build/
+.claude/
+godot/.claude/
